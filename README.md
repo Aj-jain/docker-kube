@@ -1,9 +1,7 @@
 # Selenium & Playwright test suites on containers, managed with Kubernetes
 
-<!-- After publishing, add badges here (replace OWNER/REPO):
-[![compose-tests](https://github.com/OWNER/REPO/actions/workflows/ci-compose.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci-compose.yml)
-[![kubernetes-tests](https://github.com/OWNER/REPO/actions/workflows/ci-k8s.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci-k8s.yml)
--->
+[![compose-tests](https://github.com/Aj-jain/docker-kube/actions/workflows/ci-compose.yml/badge.svg)](https://github.com/Aj-jain/docker-kube/actions/workflows/ci-compose.yml)
+[![kubernetes-tests](https://github.com/Aj-jain/docker-kube/actions/workflows/ci-k8s.yml/badge.svg)](https://github.com/Aj-jain/docker-kube/actions/workflows/ci-k8s.yml)
 
 A learning project: the same UI test suite written twice (Selenium and Playwright, Java 17, JUnit 5) and run
 **in containers** with Docker Compose and **on Kubernetes** (Jobs, a CronJob, sharding, a Selenium Grid).
@@ -86,6 +84,7 @@ these as observations, not benchmarks.
 | 13 PetClinic tests, Playwright, one Kubernetes Job | 17 s |
 | Same tests, 3 shards (4 + 5 + 4 tests) | 20 s: pod start-up cost outweighs the gain on a suite this small |
 | 13 PetClinic tests, Selenium Job, 1 vs 3 Grid nodes | 35 s vs 30 s: new nodes need time to register, and all pods share one machine's CPU |
+| GitHub Actions, first run: `compose-tests` / `kubernetes-tests` | about 3.5 min / 8.5 min end to end, both green (13 Playwright + 13 Selenium tests in compose; four Jobs on kind) |
 
 ## What I learned (the short version)
 
