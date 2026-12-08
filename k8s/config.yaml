@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-config
+data:
+  POSTGRES_USER: petclinic
+  POSTGRES_DB: petclinicdb
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  SPRING_PROFILES_ACTIVE: postgres
+  POSTGRES_URL: jdbc:postgresql://db:5432/petclinicdb
+  POSTGRES_USER: petclinic
+  SERVER_PORT: "9090"

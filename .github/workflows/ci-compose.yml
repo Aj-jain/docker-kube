@@ -1,0 +1,65 @@
+name: compose-tests
+
+# Runs the Playwright and Selenium suites in containers against PetClinic + Postgres (docker compose).
+# It runs on pushes to main and when you click "Run workflow" in the Actions tab.
+# The nightly schedule is intentionally commented out: this is a learning project.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 20 * * *"   # nightly, UTC. Remove the '#' to enable.
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      COMPOSE_FILE: docker/compose/compose.yml
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch PetClinic (pinned commit)
+        run: ./scripts/setup-petclinic.sh
+
+      - name: Build images
+        run: ./scripts/build-images.sh
+
+      - name: Start PetClinic + Postgres and wait until healthy
+        run: docker compose up -d --wait db petclinic
+
+      - name: Playwright tests (container)
+        run: docker compose --profile test run --rm pw-tests
+
+      - name: Selenium tests (container + browser container)
+        if: ${{ !cancelled() }}
+        run: docker compose --profile test run --rm se-tests
+
+      - name: Summary on the run page
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            ./scripts/summarize-reports.sh "Playwright (container)" docker/compose/results/playwright/surefire-reports
+            echo
+            ./scripts/summarize-reports.sh "Selenium (container + browser container)" docker/compose/results/selenium/surefire-reports
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports, screenshots and traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: compose-test-results
+          path: docker/compose/results
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Container logs when something failed
+        if: ${{ failure() }}
+        run: docker compose --profile test logs --tail 200
+
+      - name: Tear down
+        if: ${{ always() }}
+        run: docker compose --profile test down -v

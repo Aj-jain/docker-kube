@@ -1,0 +1,19 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: se-tests
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: tests
+          image: se-tests:1
+          imagePullPolicy: IfNotPresent
+          command: ["mvn", "-B", "-o", "test", "-pl", "selenium-tests", "-Dgroups=petclinic"]
+          env:
+            - name: REMOTE_URL
+              value: http://selenium-hub:4444
+            - name: PETCLINIC_URL
+              value: http://petclinic:9090

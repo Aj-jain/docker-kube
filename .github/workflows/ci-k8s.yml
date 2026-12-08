@@ -1,0 +1,53 @@
+name: kubernetes-tests
+
+# Creates a throwaway Kubernetes cluster (kind), deploys PetClinic + Postgres and runs the test Jobs:
+# Playwright Job, sharded Playwright Job, CronJob (triggered by hand), Selenium Grid + Selenium Job.
+# Runs on pushes to main and when you click "Run workflow". The schedule is commented out on purpose.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 21 * * *"   # nightly, UTC. Remove the '#' to enable.
+
+permissions:
+  contents: read
+
+jobs:
+  kind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      # The runner has limited disk; the Playwright image alone is about 5 GB. Remove tools we don't use.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Fetch PetClinic (pinned commit)
+        run: ./scripts/setup-petclinic.sh
+
+      - name: Build images
+        run: ./scripts/build-images.sh
+
+      - name: Create a kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: ci
+
+      - name: Load our images into the cluster
+        run: kind load docker-image petclinic:v3 pw-tests:1 se-tests:1 --name ci
+
+      - name: Deploy and run the test Jobs
+        run: ./scripts/k8s-demo.sh
+
+      - name: Upload logs and diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: k8s-logs
+          path: results/k8s-logs
+          retention-days: 14
+          if-no-files-found: warn

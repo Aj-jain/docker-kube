@@ -1,0 +1,20 @@
+# Build output
+target/
+
+# IDE / OS
+.idea/
+*.iml
+.project
+.settings/
+.classpath
+.vscode/
+*.code-workspace
+.DS_Store
+
+# App under test is cloned by a script, not stored here
+apps/
+
+# Local results and secrets
+results/
+.env
+*.log

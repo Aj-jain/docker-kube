@@ -1,0 +1,14 @@
+FROM mcr.microsoft.com/playwright/java:v1.65.0-noble
+WORKDIR /work
+COPY /pom.xml ./
+COPY selenium-tests/pom.xml selenium-tests/
+COPY playwright-tests/pom.xml playwright-tests/
+RUN --mount=type=secret,id=m2settings,target=/root/.m2/settings.xml mvn -B -pl playwright-tests dependency:go-offline
+
+COPY playwright-tests/src playwright-tests/src
+RUN --mount=type=secret,id=m2settings,target=/root/.m2/settings.xml \
+    mvn -B -pl playwright-tests test-compile \
+    && mvn -B -pl playwright-tests test -Dgroups=no-such-tag \
+    && find /root/.m2/repository -name _remote.repositories -delete
+
+CMD ["mvn", "-B", "-o", "test", "-pl", "playwright-tests"]

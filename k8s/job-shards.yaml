@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pw-shards
+spec:
+  completions: 3
+  parallelism: 3
+  completionMode: Indexed
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: tests
+          image: pw-tests:1
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c"]
+          args:
+            - |
+              CLASSES=$(ls playwright-tests/src/test/java/com/lab/playwright/petclinic/*Test.java \
+                | xargs -n1 basename | sed 's/\.java$//' \
+                | awk -v i="$JOB_COMPLETION_INDEX" -v n=3 '(NR-1)%n==i' | paste -sd, -)
+              echo "Shard $JOB_COMPLETION_INDEX runs: $CLASSES"
+              mvn -B -o test -pl playwright-tests -Dtest="$CLASSES" \
+                -Djunit.jupiter.execution.parallel.config.fixed.parallelism=2
+          env:
+            - name: PETCLINIC_URL
+              value: http://petclinic:9090
+          volumeMounts:
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi

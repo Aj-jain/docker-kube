@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pw-nightly
+spec:
+  # Weekdays 02:30 (cluster time, usually UTC). Suspended on purpose: this is a learning project,
+  # so nothing runs on its own. Trigger it by hand:
+  #   kubectl -n petclinic create job pw-from-cronjob --from=cronjob/pw-nightly
+  # To really schedule it, set suspend: false.
+  schedule: "30 2 * * 1-5"
+  suspend: true
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: tests
+              image: pw-tests:1
+              imagePullPolicy: IfNotPresent
+              command: ["mvn", "-B", "-o", "test", "-pl", "playwright-tests", "-Dgroups=petclinic"]
+              env:
+                - name: PETCLINIC_URL
+                  value: http://petclinic:9090
+              volumeMounts:
+                - name: dshm
+                  mountPath: /dev/shm
+          volumes:
+            - name: dshm
+              emptyDir:
+                medium: Memory
+                sizeLimit: 1Gi

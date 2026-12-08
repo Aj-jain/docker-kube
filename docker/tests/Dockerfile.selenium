@@ -1,0 +1,18 @@
+FROM maven:3.9-eclipse-temurin-17
+WORKDIR /work
+
+# 1) Poms only: this layer changes rarely, so the dependency download is cached.
+COPY pom.xml ./
+COPY selenium-tests/pom.xml selenium-tests/
+COPY playwright-tests/pom.xml playwright-tests/
+RUN --mount=type=secret,id=m2settings,target=/root/.m2/settings.xml \
+    mvn -B -pl selenium-tests dependency:go-offline
+
+# 2) Test code changes often, so it comes last.
+COPY selenium-tests/src selenium-tests/src
+RUN --mount=type=secret,id=m2settings,target=/root/.m2/settings.xml \
+    mvn -B -pl selenium-tests test-compile \
+    && mvn -B -pl selenium-tests test -Dgroups=no-such-tag \
+    && find /root/.m2/repository -name _remote.repositories -delete
+
+CMD ["mvn", "-B", "-o", "test", "-pl", "selenium-tests"]

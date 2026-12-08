@@ -1,0 +1,13 @@
+# v2: order instructions from least to most frequently changing.
+FROM maven:3.9-eclipse-temurin-17
+WORKDIR /app
+# 1) Dependencies change rarely: copy only the pom, download everything into its own cached layer.
+COPY pom.xml .
+RUN --mount=type=secret,id=m2settings,target=/root/.m2/settings.xml \
+    mvn -B dependency:go-offline
+# 2) Source changes constantly: only layers from here down are rebuilt.
+COPY src ./src
+RUN --mount=type=secret,id=m2settings,target=/root/.m2/settings.xml \
+    mvn -B -DskipTests package
+EXPOSE 8080
+CMD ["java", "-jar", "target/spring-petclinic-4.0.0-SNAPSHOT.jar"]

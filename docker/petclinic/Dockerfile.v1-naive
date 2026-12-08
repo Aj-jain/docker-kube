@@ -1,0 +1,9 @@
+# v1: simplest possible. Everything in one stage, whole source copied first.
+FROM maven:3.9-eclipse-temurin-17
+WORKDIR /app
+COPY . .
+# The secret mount exposes ~/.m2/settings.xml only while this RUN executes; it is never stored in a layer.
+RUN --mount=type=secret,id=m2settings,target=/root/.m2/settings.xml \
+    mvn -B -DskipTests package
+EXPOSE 8080
+CMD ["java", "-jar", "target/spring-petclinic-4.0.0-SNAPSHOT.jar"]
